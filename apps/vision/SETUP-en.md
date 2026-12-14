@@ -48,13 +48,13 @@ Then click the 4 markers (origin, +X, +X+Y, +Y) and press `ENTER`. The terminal 
 
 ## 3. Calibrate the cameras
 
-Extrinsic calibration (position of the cameras relative to the arena):
+To put all the cameras on the same axes, run the extrinsic calibration: it finds the position of each camera relative to the arena.
 
 ```bash
 uv run vision-calibrate --config config.local.json extrinsics --camera all --allow-low-quality
 ```
 
-With `--allow-low-quality` the calibration is saved even when its quality is low: run it again until the result on screen is green.
+With `--allow-low-quality` the calibration is saved even when its quality is low: run it again until the result on screen is green. Then press `ENTER`.
 
 ## 4. Check that it works
 
@@ -72,11 +72,11 @@ If nothing is detected, the auto markers are probably disabled. In `config.local
 }
 ```
 
-## 5. Put the robots in the arena
+**Put the robots in the arena**
 
 If everything is green, put the robots in the arena, each one with its marker on top.
 
-## 6. Start the system
+## 5. Start the system
 
 From the root of the repository, start the project with Docker.
 
