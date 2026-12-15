@@ -8,6 +8,7 @@ import { useLocale } from "../services/locale-context";
 import { useDashboardStore } from "../store/dashboard-store";
 import { NeighborhoodControl } from "../components/NeighborhoodControl";
 import { RobotCountControl } from "../components/RobotCountControl";
+import { isSimulated } from "../domain/robot-roster";
 
 
 export function DashboardPage(): React.JSX.Element {
@@ -37,7 +38,7 @@ export function DashboardPage(): React.JSX.Element {
             <span>{t.dashboard.positionsAvailable(posedRobotIds.length)}</span>
           </div>
           <div className="toolbar-actions">
-            <RobotCountControl />
+            {posedRobotIds.every(isSimulated) && <RobotCountControl />}
             <NeighborhoodControl />
             <button
               type="button"

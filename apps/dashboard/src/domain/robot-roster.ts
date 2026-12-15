@@ -1,5 +1,11 @@
 import { MAX_SIMULATED_ROBOTS } from "../../shared/protocol";
 
+/**
+ * Tells whether a robot is simulated, from its id: the simulator names its robots 000000, 000001, ...,
+ * so a robot with any other id is a real one.
+ */
+export const isSimulated = (id: string): boolean => id.startsWith("0000")
+
 /** Formats a numeric robot id the way the simulator names robots: 12 -> "00000C". */
 function toRobotId(value: number): string {
   return value.toString(16).toUpperCase().padStart(6, "0");

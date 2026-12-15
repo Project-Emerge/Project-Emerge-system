@@ -9,6 +9,7 @@ import {
   type MotorConfiguration,
   type Telemetry,
 } from "../domain/telemetry";
+import {isSimulated} from "../domain/robot-roster";
 
 export type RobotLiveState = {
   id: string;
@@ -71,12 +72,12 @@ function sameNeighbors(left: string[] | undefined, right: string[]): boolean {
 // A robot taken off the roster is gone: its last pose may still be in flight and its
 // /aggregate value may be retained on the broker, but neither must bring it back.
 function isRemovedRobot(state: DashboardState, id: string): boolean {
-  return state.roster !== null && !state.roster.includes(id);
+  return state.roster !== null && !state.roster.includes(id) && isSimulated(id);
 }
 
 // Applies a new roster: forgets every robot that is not on it.
 function withRoster(state: DashboardState, roster: string[]): Partial<DashboardState> {
-  const keep = (id: string) => roster.includes(id);
+  const keep = (id: string) => !isSimulated(id) || roster.includes(id);
   return {
     roster,
     robots: Object.fromEntries(Object.entries(state.robots).filter(([id]) => keep(id))),

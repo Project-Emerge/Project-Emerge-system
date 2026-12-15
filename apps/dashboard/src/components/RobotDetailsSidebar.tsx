@@ -9,6 +9,8 @@ import {
   type RobotLiveState,
   useDashboardStore,
 } from "../store/dashboard-store";
+import {isSimulated} from "../domain/robot-roster";
+
 
 function format(value: number | null | undefined, digits = 2): string {
   return value === null || value === undefined ? "—" : Number(value).toFixed(digits);
@@ -153,7 +155,7 @@ function RobotCard({ robot, expanded, now }: { robot: RobotLiveState; expanded: 
         {battery !== undefined && <span className="robot-battery">{battery}%</span>}
         <span className="robot-chevron" aria-hidden="true">⌄</span>
       </button>
-      {expanded && <div id={detailsId} className="robot-card-dropdown"><RemoveRobotButton robotId={robot.id} /><RobotTelemetry robot={robot} now={now} /></div>}
+      {expanded && <div id={detailsId} className="robot-card-dropdown">{isSimulated(robot.id) && <RemoveRobotButton robotId={robot.id} />}<RobotTelemetry robot={robot} now={now} /></div>}
     </article>
   );
 }

@@ -74,4 +74,10 @@ describe("robot tolti dal simulatore (/config/robots)", () => {
     ingest("/pose/A1B2C3", pose);
     expect(useDashboardStore.getState().robotIds).toEqual(["A1B2C3"]);
   });
+
+  it("mostra un robot vero anche se non è nella lista", () => {
+    ingest("/config/robots", { ids: ["000000"] });
+    ingest("/pose/A1B2C3", pose);
+    expect(useDashboardStore.getState().robotIds).toContain("A1B2C3");
+  });
 });
