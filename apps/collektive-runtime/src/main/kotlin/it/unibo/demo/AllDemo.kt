@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
+private const val DEFAULT_BROKER = "localhost"
 private const val BROKER_PORT = 1883
 private const val FORMATION_TOPIC = "/config/formation"
 private const val DEFAULT_X = 5.0
@@ -33,7 +34,7 @@ internal val ROUND_TIME = 100.milliseconds
  */
 fun main(): Unit = runBlocking {
     val client = MkttClient {
-        brokerUrl = "localhost"
+        brokerUrl = System.getenv("MQTT_BROKER") ?: DEFAULT_BROKER
         port = BROKER_PORT
     }
     client.connect()
