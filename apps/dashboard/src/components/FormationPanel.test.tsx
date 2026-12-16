@@ -60,7 +60,7 @@ describe("pannello di formazione dello sciame", () => {
       program: "flock",
       leaderId: null,
       anchor: "leader",
-      params: { waypointX: 5, waypointY: 3 },
+      params: { waypointX: 0.5, waypointY: 0.5 },
       custom: null,
     });
   });
