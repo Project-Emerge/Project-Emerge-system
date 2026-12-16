@@ -8,6 +8,8 @@ import io.kotest.matchers.shouldBe
 import it.unibo.core.aggregate.AggregateOrchestrator
 import it.unibo.core.flock.Vector.Companion.ZERO
 import it.unibo.core.robot.Point
+import it.unibo.core.robot.Stop
+import it.unibo.core.robot.toCommand
 import it.unibo.core.world.RobotPose
 import kotlin.math.PI
 
@@ -49,5 +51,15 @@ class FlockTest : StringSpec({
         )
         val velocities = (1..3).map { orchestrator.tick(poses.keys) }.last()
         velocities.getValue("000000").x shouldBeGreaterThan 0.0
+    }
+
+    "Robots facing the same way stop on the waypoint" {
+        val poses = mapOf("000000" to RobotPose(0.0, 0.0, 0.0), "000001" to RobotPose(0.34, 0.0, 0.0))
+        val orchestrator = AggregateOrchestrator(
+            neighborsOf = { id -> poses.keys - id },
+            program = { flock(poses.getValue(localId), waypoint = Point(0.17, 0.0)) },
+        )
+        val velocities = (1..3).map { orchestrator.tick(poses.keys) }.last()
+        toCommand(poses.getValue("000000"), velocities.getValue("000000")) shouldBe Stop
     }
 })

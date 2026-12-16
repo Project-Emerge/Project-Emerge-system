@@ -27,7 +27,8 @@ private val RobotPose.direction: Vector get() = Vector(cos(bodyHeading), sin(bod
  */
 fun flockVelocity(me: RobotPose, neighbors: List<RobotPose>, waypoint: Point): Vector {
     val toWaypoint = Vector(waypoint.x, waypoint.y) - me.position
-    val migration = if (toWaypoint.length < WAYPOINT_RADIUS) ZERO else toWaypoint.normalized()
+    val arrived = toWaypoint.length < WAYPOINT_RADIUS
+    val migration = if (arrived) toWaypoint / WAYPOINT_RADIUS else toWaypoint.normalized()
     if (neighbors.isEmpty()) {
         return (migration * MIGRATION_WEIGHT).limitedTo(MAX_SPEED)
     }
@@ -37,7 +38,11 @@ fun flockVelocity(me: RobotPose, neighbors: List<RobotPose>, waypoint: Point): V
 
     val separation = separation(me, neighbors)
 
-    val alignment = neighbors.map { it.direction }.reduce(Vector::plus) / neighbors.size.toDouble()
+    val alignment = if (arrived) {
+        ZERO
+    } else {
+        neighbors.map { it.direction }.reduce(Vector::plus) / neighbors.size.toDouble()
+    }
 
     return (
         cohesion * COHESION_WEIGHT +
