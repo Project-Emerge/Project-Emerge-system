@@ -10,6 +10,7 @@ import {
   motorCommandTopic,
   otaConfigurationTopic,
   otaCheckTopic,
+  robotRosterTopic,
   motorConfigurationTopic,
   validateClientPublication,
   validateConfigurationPublication,
@@ -23,8 +24,20 @@ describe("contratti di configurazione MQTT", () => {
     expect(isAllowedConfigurationTopic("/config/motors")).toBe(true);
     expect(isAllowedConfigurationTopic("/config/aruco-map")).toBe(true);
     expect(isAllowedConfigurationTopic("/config/formation")).toBe(true);
+    expect(isAllowedConfigurationTopic("/config/robots")).toBe(true);
     expect(isAllowedConfigurationTopic("/motors/A1B2C3")).toBe(false);
     expect(isAllowedConfigurationTopic("/config/robots/A1B2C3")).toBe(false);
+  });
+
+  it("valida la lista dei robot voluti dal simulatore", () => {
+    expect(robotRosterTopic()).toBe("/config/robots");
+    expect(validateConfigurationPublication("/config/robots", { ids: ["000000", "000001"] })).toBeNull();
+    expect(validateConfigurationPublication("/config/robots", { ids: [] })).not.toBeNull();
+    expect(validateConfigurationPublication("/config/robots", { ids: ["000000", "000000"] })).not.toBeNull();
+    expect(validateConfigurationPublication("/config/robots", { ids: ["robot-1"] })).not.toBeNull();
+    expect(validateConfigurationPublication("/config/robots", { count: 13 })).not.toBeNull();
+    const tooMany = Array.from({ length: 31 }, (_, index) => index.toString(16).toUpperCase().padStart(6, "0"));
+    expect(validateConfigurationPublication("/config/robots", { ids: tooMany })).not.toBeNull();
   });
 
   it("costruisce e valida il comando di formazione dello sciame", () => {

@@ -3,17 +3,20 @@ import { subscribeWithSelector } from "zustand/middleware";
 import type { FormationCommand, GatewayMqttMessage, GatewayStatus } from "../../shared/protocol";
 import {
   parseInboundMqttMessage,
+  type Aggregate,
   type ImuTelemetry,
   type Pose,
   type MotorConfiguration,
   type Telemetry,
 } from "../domain/telemetry";
+import {isSimulated} from "../domain/robot-roster";
 
 export type RobotLiveState = {
   id: string;
   pose?: Pose;
   telemetry?: Telemetry;
   imu?: ImuTelemetry;
+  aggregate?: Aggregate;
   lastSeenAt: number;
   lastPoseAt?: number;
 };
@@ -28,9 +31,19 @@ type DashboardState = {
   neighbors: Record<string, string[]>;
   formation: FormationCommand | null;
   motorConfiguration: MotorConfiguration | null;
+  /** The simulated robots wanted on /config/robots, or null if nobody published a list. */
+  roster: string[] | null;
+  /** True once the page has seen the robots long enough to trust them as the roster (see use-robot-roster). */
+  rosterSettled: boolean;
   lastProtocolError: string | null;
   setConnectionStatus: (status: GatewayStatus) => void;
   ingestMqttMessage: (message: GatewayMqttMessage) => void;
+  /**
+   * Shows a new roster at once, before the simulator confirms it (optimistic update).
+   * null puts back "no roster published": nobody is hidden any more.
+   */
+  applyRoster: (roster: string[] | null) => void;
+  markRosterSettled: () => void;
   toggleSelectedRobot: (id: string) => void;
   closeSidebar: () => void;
   clearProtocolError: () => void;
@@ -47,11 +60,35 @@ const initialData = {
   neighbors: {} as Record<string, string[]>,
   formation: null as FormationCommand | null,
   motorConfiguration: null as MotorConfiguration | null,
+  roster: null as string[] | null,
+  rosterSettled: false,
   lastProtocolError: null,
 };
 
 function sameNeighbors(left: string[] | undefined, right: string[]): boolean {
   return left !== undefined && left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
+// A robot taken off the roster is gone: its last pose may still be in flight and its
+// /aggregate value may be retained on the broker, but neither must bring it back.
+function isRemovedRobot(state: DashboardState, id: string): boolean {
+  return state.roster !== null && !state.roster.includes(id) && isSimulated(id);
+}
+
+// Applies a new roster: forgets every robot that is not on it.
+function withRoster(state: DashboardState, roster: string[]): Partial<DashboardState> {
+  const keep = (id: string) => !isSimulated(id) || roster.includes(id);
+  return {
+    roster,
+    robots: Object.fromEntries(Object.entries(state.robots).filter(([id]) => keep(id))),
+    robotIds: state.robotIds.filter(keep),
+    posedRobotIds: state.posedRobotIds.filter(keep),
+    neighbors: Object.fromEntries(
+      Object.entries(state.neighbors).filter(([id]) => keep(id)).map(([id, list]) => [id, list.filter(keep)]),
+    ),
+    selectedRobotId: state.selectedRobotId !== null && keep(state.selectedRobotId) ? state.selectedRobotId : null,
+    lastProtocolError: null,
+  };
 }
 
 function robotWithUpdate(
@@ -81,6 +118,9 @@ export const useDashboardStore = create<DashboardState>()(
       }
 
       set((state) => {
+        if ("deviceId" in inbound && isRemovedRobot(state, inbound.deviceId)) {
+          return {};
+        }
         switch (inbound.kind) {
           case "pose":
             return {
@@ -113,6 +153,15 @@ export const useDashboardStore = create<DashboardState>()(
               })),
               lastProtocolError: null,
             };
+          case "aggregate":
+            // Not a liveness signal: retained values outlive the robot, so lastSeenAt is left alone.
+            return {
+              ...robotWithUpdate(state, inbound.deviceId, (robot) => ({
+                ...robot,
+                aggregate: inbound.payload,
+              })),
+              lastProtocolError: null,
+            };
           case "motor-config":
             return { motorConfiguration: inbound.payload, lastProtocolError: null };
           case "neighbors":
@@ -128,9 +177,13 @@ export const useDashboardStore = create<DashboardState>()(
             return { arucoMap: inbound.payload, lastProtocolError: null };
           case "formation":
             return { formation: inbound.payload, lastProtocolError: null };
+          case "robot-roster":
+            return withRoster(state, inbound.payload);
         }
       });
     },
+    applyRoster: (roster) => set((state) => (roster === null ? { roster: null } : withRoster(state, roster))),
+    markRosterSettled: () => set({ rosterSettled: true }),
     toggleSelectedRobot: (id) => set((state) => ({ selectedRobotId: state.selectedRobotId === id ? null : id })),
     closeSidebar: () => set({ selectedRobotId: null }),
     clearProtocolError: () => set({ lastProtocolError: null }),

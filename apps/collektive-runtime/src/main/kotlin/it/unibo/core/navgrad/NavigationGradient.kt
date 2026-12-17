@@ -1,0 +1,66 @@
+package it.unibo.core.navgrad
+
+import it.unibo.collektive.aggregate.api.Aggregate
+import it.unibo.collektive.aggregate.api.neighboring
+import it.unibo.collektive.aggregate.values
+import it.unibo.collektive.stdlib.spreading.distanceTo
+import it.unibo.core.flock.Vector
+import it.unibo.core.flock.Vector.Companion.ZERO
+import it.unibo.core.robot.MAX_SPEED
+import it.unibo.core.robot.SEPARATION_WEIGHT
+import it.unibo.core.robot.position
+import it.unibo.core.robot.separation
+import it.unibo.core.world.RobotPose
+
+private const val NAV_WEIGHT = 1.0
+
+/**
+ * A neighbour as a possible next step towards the source.
+ *
+ * @property pose where the neighbour is.
+ * @property distanceThrough how far the source is from this robot, going through the neighbour.
+ */
+private data class Step(val pose: RobotPose, val distanceThrough: Double)
+
+/**
+ * Adds to the direction [nav] the [push] of the robots that are too close.
+ * When the push holds the robot back (a robot in its way), the part that holds it back is also
+ * turned into a push to the side, away from the other robot (to the left if it is exactly in front):
+ * the robot goes around it instead of stopping behind it.
+ */
+fun avoid(nav: Vector, push: Vector): Vector {
+    val holdBack = -(push dot nav)
+    if (holdBack <= 0.0) return nav + push
+    val left = nav.turnedLeft()
+    val side = if (push dot left < 0.0) left * -1.0 else left
+    return nav + push + side * holdBack
+}
+
+/**
+ * Runs the navigation gradient for this robot and returns its velocity.
+ * The source and the relays stay still and build the distance field;
+ * each mover heads for the neighbour its distance goes through (the next step down the gradient),
+ * goes around the robots in its way, and stops within [arrivalRadius] of the source.
+ */
+fun Aggregate<String>.navGrad(pose: RobotPose, isSource: Boolean, isMover: Boolean, arrivalRadius: Double): Vector {
+    val poses = neighboring(pose)
+
+    val metric = poses.mapValues { other -> (other.position - pose.position).length }
+    val toSource = distanceTo(isSource, metric)
+
+    val shared = if (isMover) Double.POSITIVE_INFINITY else toSource
+
+    val steps: List<Step> = poses
+        .alignedMapValues(metric.alignedMapValues(neighboring(shared)) { d, v -> d + v }) { p, v -> Step(p, v) }
+        .neighbors.values.list
+    val next = steps.filter { it.distanceThrough.isFinite() }.minByOrNull { it.distanceThrough }
+    val myValue = if (isMover) next?.distanceThrough ?: Double.POSITIVE_INFINITY else shared
+
+    if (!isMover || myValue < arrivalRadius) return ZERO
+
+    // Not the average of the slopes towards every neighbour: with many neighbours far away they can
+    // cancel out, and the robot spins on the spot following the noise (seen in the simulator, 2026-12-04).
+    val nav = next?.let { (it.pose.position - pose.position).normalized() } ?: ZERO
+    val sep = separation(pose, steps.map { it.pose })
+    return avoid(nav * NAV_WEIGHT, sep * SEPARATION_WEIGHT).limitedTo(MAX_SPEED)
+}

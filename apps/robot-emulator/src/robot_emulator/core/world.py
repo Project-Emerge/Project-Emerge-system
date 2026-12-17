@@ -8,6 +8,17 @@ from urllib.parse import urlparse
 from robot_emulator.core.robot import Robot, Position
 import paho.mqtt.client as mqtt
 
+# Topic where the dashboard publishes, retained, {"ids": [...]}: the robots to run.
+ROBOT_ROSTER_TOPIC = "/config/robots"
+# Same limit as MAX_SIMULATED_ROBOTS in apps/dashboard/shared/protocol.ts.
+MAX_ROBOTS = 20
+# A robot's messages that stay on the broker (retained): cleared when the robot is removed,
+# or a robot added back with the same id would get the old ones (and the dashboard shows ghosts).
+RETAINED_ROBOT_TOPICS = ("/motors/{}", "/aggregate/{}")
+# The aggregate runtime forgets a robot 350 ms after its last pose and may still publish for it
+# until then: the topics are cleared again after this delay, so a late message cannot stay there.
+GHOST_CLEAR_DELAY_S = 1.5
+
 class RobotWorld:
     def __init__(self, num_robots: int, mqtt_url: str, world_size: float = 10.0, neighborhood_range: float = 20.0, send_neighbors: bool = False):
         self.world_size = world_size
@@ -109,6 +120,8 @@ class RobotWorld:
         
         if conn_code == 0:
             print("Connected to MQTT broker")
+            # The dashboard publishes here, retained, the ids of the robots to run
+            client.subscribe(ROBOT_ROSTER_TOPIC)
             # Subscribe to the motor commands topic for all robots
             topic = "/motors/+"
             client.subscribe(topic)
@@ -120,6 +133,11 @@ class RobotWorld:
         """MQTT message callback"""
         try:
             topic_parts = msg.topic.split('/')
+            if msg.topic == ROBOT_ROSTER_TOPIC:
+                if msg.payload:  # an empty retained message only clears the topic
+                    data = json.loads(msg.payload.decode("utf-8"))
+                    self.set_robot_ids(data["ids"])
+                return
             # Expected topic: /motors/{deviceId} -> ['', 'motors', '{deviceId}']
             if len(topic_parts) >= 3 and topic_parts[1] == "motors":
                 device_id = topic_parts[2]
@@ -309,3 +327,47 @@ class RobotWorld:
                   f"Pos({status['x']:.2f}, {status['y']:.2f}) "
                   f"Angle: {math.degrees(status['orientation']):.1f}° "
                   f"Neighbors: {neighbor_count}")
+
+    def set_robot_ids(self, hex_ids: List[str]):
+        """Makes the world run exactly the robots in hex_ids (e.g. ["000000", "00000C"]).
+
+        Robots already running keep their position, missing ones are created at a random
+        place, the others are removed. The list is the wanted state, so applying it twice
+        changes nothing (the dashboard publishes it retained on /config/robots).
+        """
+        if not 1 <= len(hex_ids) <= MAX_ROBOTS:
+            print(f"Ignoring robot list of size {len(hex_ids)} (allowed 1..{MAX_ROBOTS})")
+            return
+        try:
+            wanted = {int(hex_id, 16) for hex_id in hex_ids}
+        except (TypeError, ValueError):
+            print(f"Ignoring invalid robot ids: {hex_ids}")
+            return
+        # Work on a copy and swap it in at the end: the update loop iterates self.robots
+        # in another thread, so the list it is reading is never modified under its feet.
+        kept = [robot for robot in self.robots if robot.id in wanted]
+        removed_ids = [robot.hex_id for robot in self.robots if robot.id not in wanted]
+        self._clear_retained(removed_ids)
+        if removed_ids:
+            timer = threading.Timer(GHOST_CLEAR_DELAY_S, self._clear_retained_if_gone, args=(removed_ids,))
+            timer.daemon = True
+            timer.start()
+        present = {robot.id for robot in kept}
+        for new_id in sorted(wanted - present):
+            x = random.uniform(1, self.world_size - 1)
+            y = random.uniform(1, self.world_size - 1)
+            orientation = random.uniform(-math.pi, math.pi)
+            kept.append(Robot(new_id, Position(x, y, orientation), self.world_size))
+        self.robots = sorted(kept, key=lambda robot: robot.id)
+        print(f"Running {len(self.robots)} robots: {[robot.hex_id for robot in self.robots]}")
+
+    def _clear_retained(self, hex_ids: List[str]):
+        """Clears the retained messages of the robots hex_ids (an empty retained message deletes them)."""
+        for hex_id in hex_ids:
+            for topic in RETAINED_ROBOT_TOPICS:
+                self.mqtt_client.publish(topic.format(hex_id), "", retain=True)
+
+    def _clear_retained_if_gone(self, hex_ids: List[str]):
+        """Clears again the robots of hex_ids that are still gone: one added back in the meantime keeps its messages."""
+        running = {robot.hex_id for robot in self.robots}
+        self._clear_retained([hex_id for hex_id in hex_ids if hex_id not in running])

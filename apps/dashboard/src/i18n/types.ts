@@ -38,6 +38,21 @@ export type TranslationDictionary = {
     robotsWithoutPose: (count: number) => string;
     sceneHint: (is3d: boolean, hasNeighborhood: boolean) => string;
   };
+  neighborhood: {
+    ariaLabel: string;
+    full: string;
+    radius: string;
+    radiusAria: string;
+    loading: string;
+    unreachable: string;
+  };
+  robotCount: {
+    ariaLabel: string;
+    add: string;
+    removeThis: (robotId: string) => string;
+    count: (count: number) => string;
+    failed: string;
+  };
   sidebar: {
     liveFleet: string;
     robots: string;
@@ -55,6 +70,7 @@ export type TranslationDictionary = {
     stopped: string;
     motoring: (left: string, right: string) => string;
     battery: string;
+    output: string;
     packVoltage: string;
     current: string;
     chargerTemp: string;

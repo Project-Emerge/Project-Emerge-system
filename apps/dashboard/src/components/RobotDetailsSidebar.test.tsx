@@ -98,3 +98,17 @@ function telemetryWithBattery(stateOfCharge: number) {
     network_telemetry: { rssi: -52, ip_address: "192.168.8.42" },
   };
 }
+
+it("mostra l'output del programma con il suo nome", () => {
+  useDashboardStore.setState({
+    robots: {
+      A1B2C3: { id: "A1B2C3", lastSeenAt: Date.now(), aggregate: { program: "flock", value: "(0.31, -0.12)" } },
+    },
+    robotIds: ["A1B2C3"],
+  });
+  render(<RobotDetailsSidebar />);
+
+  fireEvent.click(screen.getByRole("button", { name: /A1B2C3/ }));
+
+  expect(screen.getByText("flock: (0.31, -0.12)")).toBeInTheDocument();
+});

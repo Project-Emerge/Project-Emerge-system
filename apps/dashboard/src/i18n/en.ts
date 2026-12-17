@@ -40,6 +40,21 @@ export const en: TranslationDictionary = {
         hasNeighborhood ? " · lines: neighborhood" : ""
       }`,
   },
+  neighborhood: {
+    ariaLabel: "Neighborhood",
+    full: "All",
+    radius: "Radius",
+    radiusAria: "Neighborhood radius in meters",
+    loading: "Neighborhood…",
+    unreachable: "Neighborhood service unreachable",
+  },
+  robotCount: {
+    ariaLabel: "Number of robots",
+    add: "Add a robot",
+    removeThis: (robotId: string) => `Remove robot ${robotId}`,
+    count: (count: number) => `${count} robot${count === 1 ? "" : "s"}`,
+    failed: "Command not sent to the simulator",
+  },
   sidebar: {
     liveFleet: "Live fleet",
     robots: "Robots",
@@ -57,6 +72,7 @@ export const en: TranslationDictionary = {
     stopped: "Stopped",
     motoring: (left: string, right: string) => `L ${left} · R ${right}`,
     battery: "Battery",
+    output: "Output",
     packVoltage: "Pack voltage",
     current: "Current",
     chargerTemp: "Charger temperature",
@@ -201,6 +217,18 @@ export const en: TranslationDictionary = {
         label: "Sine line",
         description: "Robots hold a line and ride a sine wave across it; the crest travels down the line.",
       },
+      counter: {
+        label: "Counter",
+        description: "Collektive: the robots count themself, automate elected leader.",
+      },
+      flock: {
+        label: "Flock",
+        description: "Collektive: the robots move together towards a waypoint, without a leader.",
+      },
+      navGrad: {
+        label: "Navigation gradient",
+        description: "Collektive: the robots move together towards a leader.",
+      },
       stop: {
         label: "Stop",
         description: "Every robot holds position.",
@@ -226,6 +254,10 @@ export const en: TranslationDictionary = {
       interDistanceSquare: "Grid spacing",
       interDistanceVertical: "Robot spacing",
       scaleHeart: "Heart size",
+      waypointX: "Waypoint x",
+      waypointY: "Waypoint y",
+      movers: "Movers",
+      arrivalRadius: "Arrival radius",
     },
   },
   configPage: {

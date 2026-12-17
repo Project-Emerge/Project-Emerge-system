@@ -14,6 +14,10 @@ CORS(app)
 neighborhood_type = 'FULL'  # Default type "FULL" or "RADIUS"
 radius_value = 1.0            # Default radius
 robot_positions = {}
+# When each robot last sent its pose: a robot silent for longer than POSE_TTL_S
+# (switched off, or removed from the simulator) is no longer anybody's neighbor.
+last_pose_at = {}
+POSE_TTL_S = 1.0
 last_neighbors_sent = {}
 update_counter = {}
 
@@ -42,6 +46,7 @@ def on_message(client, userdata, msg):
         robot_id = topic.split('/')[-1]
         position = json.loads(payload)
         robot_positions[robot_id] = position
+        last_pose_at[robot_id] = time.time()
         # Track update count
         update_counter[robot_id] = update_counter.get(robot_id, 0) + 1
         compute_and_publish_neighbors(client, robot_id)
@@ -53,11 +58,14 @@ def compute_and_publish_neighbors(client, robot_id):
     pos1 = robot_positions.get(robot_id)
     if pos1 is None:
         return
+    now = time.time()
+    alive = {id2: pos2 for id2, pos2 in robot_positions.items()
+             if now - last_pose_at.get(id2, 0) <= POSE_TTL_S}
     neighbors = []
     if neighborhood_type == 'FULL':
-        neighbors = [id2 for id2 in robot_positions if id2 != robot_id]
+        neighbors = [id2 for id2 in alive if id2 != robot_id]
     elif neighborhood_type == 'RADIUS':
-        for id2, pos2 in robot_positions.items():
+        for id2, pos2 in alive.items():
             if robot_id == id2:
                 continue
             x1 = pos1.get('x_m') or pos1.get('x', 0)

@@ -22,6 +22,7 @@ import {
 } from "../shared/chat.js";
 import { createDesignLog } from "./design-log.js";
 import { deriveFleetSnapshot } from "./fleet-snapshot.js";
+import { rememberMessage } from "./retained-snapshots.js";
 import { createFormationAgent, DEFAULT_CHAT_MODEL, type FormationAgent } from "./chat-agent.js";
 import { createTranscriber, isSupportedAudioType, type Transcriber } from "./transcribe.js";
 
@@ -307,7 +308,7 @@ mqttClient.on("message", (topic, rawPayload) => {
     // Keep malformed payloads observable without trusting them as telemetry.
   }
   const message: GatewayMqttMessage = { topic, payload, receivedAt: Date.now() };
-  snapshots.set(topic, message);
+  rememberMessage(snapshots, message);
   broadcast({ type: "mqtt", ...message });
 });
 
