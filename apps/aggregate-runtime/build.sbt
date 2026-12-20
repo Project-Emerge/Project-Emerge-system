@@ -15,22 +15,22 @@ ThisBuild / assemblyMergeStrategy := {
 
 val underlineJava = System.getProperty("java.version").split("\\.")(0)
 
-ThisBuild / scalaVersion := "3.7.3"
+ThisBuild / scalaVersion := "3.7.4"
 val slf4jVersion = "2.0.17"
 lazy val root =
     project
     .in(file("."))
     .settings(
         name := "researcher-night-demo",
-        libraryDependencies += ("it.unibo.scafi" %% "scafi-core" % "1.6.0").cross(CrossVersion.for3Use2_13),
-        libraryDependencies += ("it.unibo.scafi" %% "scafi-simulator" % "1.6.0").cross(CrossVersion.for3Use2_13),
-        libraryDependencies += "com.lihaoyi" %% "requests" % "0.9.0",
-        libraryDependencies += "com.lihaoyi" %% "upickle" % "4.4.0",
-        libraryDependencies += "ch.qos.logback" % "logback-classic" % "1.5.20",
+        libraryDependencies += ("it.unibo.scafi" %% "scafi-core" % "1.8.0").cross(CrossVersion.for3Use2_13),
+        libraryDependencies += ("it.unibo.scafi" %% "scafi-simulator" % "1.8.0").cross(CrossVersion.for3Use2_13),
+        libraryDependencies += "com.lihaoyi" %% "requests" % "0.9.3",
+        libraryDependencies += "com.lihaoyi" %% "upickle" % "4.4.3",
+        libraryDependencies += "ch.qos.logback" % "logback-classic" % "1.6.9",
         libraryDependencies += "org.typelevel" %% "cats-effect" % "3.5.7",
-        libraryDependencies += "org.typelevel" %% "log4cats-slf4j" % "2.7.0",
+        libraryDependencies += "org.typelevel" %% "log4cats-slf4j" % "2.8.0",
         libraryDependencies += "org.eclipse.paho" % "org.eclipse.paho.client.mqttv3" % "1.2.5",
-        libraryDependencies += "org.scalameta" %% "munit" % "1.1.1" % Test,
+        libraryDependencies += "org.scalameta" %% "munit" % "1.1.2" % Test,
         assembly / mainClass := Some("it.unibo.demo.ResearchNightDemos"),
         mainClass := Some("it.unibo.demo.ResearchNightDemos")
     )
