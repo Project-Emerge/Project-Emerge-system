@@ -1,6 +1,6 @@
 package it.unibo.core.program
 
-import it.unibo.core.flock.Vector
+import it.unibo.core.geometry.Vector
 import it.unibo.core.robot.MotorCommand
 import java.util.Locale
 

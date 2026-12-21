@@ -1,9 +1,9 @@
 package it.unibo.demo
 
 import it.nicolasfarabegoli.mktt.MkttClient
+import it.unibo.core.geometry.Vector
 import it.unibo.core.loop.both
 import it.unibo.core.program.formationCommandOf
-import it.unibo.core.robot.Point
 import it.unibo.mqtt.MqttAggregateActuator
 import it.unibo.mqtt.MqttEnvironmentProvider
 import it.unibo.mqtt.MqttMotorsActuator
@@ -51,7 +51,8 @@ fun main(): Unit = runBlocking {
                 println("Counter started")
                 programJob = this@runBlocking.launch { runCounter(provider, client) }
             } else if (command?.program == "flock") {
-                val waypoint = Point(command.params["waypointX"] ?: DEFAULT_X, command.params["waypointY"] ?: DEFAULT_Y)
+                val waypoint =
+                    Vector(command.params["waypointX"] ?: DEFAULT_X, command.params["waypointY"] ?: DEFAULT_Y)
                 println("Flock towards $waypoint")
                 val actuator = both(motors, MqttAggregateActuator<String>(client, program = "flock"))
                 programJob = this@runBlocking.launch { runFlock(provider, actuator, waypoint) }

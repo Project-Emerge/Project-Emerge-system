@@ -1,7 +1,7 @@
 package it.unibo.core.robot
 
-import it.unibo.core.flock.Vector
-import it.unibo.core.flock.Vector.Companion.ZERO
+import it.unibo.core.geometry.Vector
+import it.unibo.core.geometry.Vector.Companion.ZERO
 import it.unibo.core.world.RobotPose
 
 /** The distance (in metres) under which a neighbour is too close and pushes the robot away. */

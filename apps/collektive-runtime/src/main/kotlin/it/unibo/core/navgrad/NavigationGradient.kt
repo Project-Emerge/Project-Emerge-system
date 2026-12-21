@@ -6,8 +6,8 @@ import it.unibo.collektive.aggregate.api.field.mapValues
 import it.unibo.collektive.aggregate.api.neighboring
 import it.unibo.collektive.aggregate.values
 import it.unibo.core.aggregate.distanceFrom
-import it.unibo.core.flock.Vector
-import it.unibo.core.flock.Vector.Companion.ZERO
+import it.unibo.core.geometry.Vector
+import it.unibo.core.geometry.Vector.Companion.ZERO
 import it.unibo.core.robot.MAX_SPEED
 import it.unibo.core.robot.SEPARATION_WEIGHT
 import it.unibo.core.robot.position
@@ -34,7 +34,7 @@ fun avoid(nav: Vector, push: Vector): Vector {
     val holdBack = -(push dot nav)
     if (holdBack <= 0.0) return nav + push
     val left = nav.turnedLeft()
-    val side = if (push dot left < 0.0) left * -1.0 else left
+    val side = if (push dot left < 0.0) -left else left
     return nav + push + side * holdBack
 }
 
@@ -46,20 +46,15 @@ fun avoid(nav: Vector, push: Vector): Vector {
  */
 fun Aggregate<String>.navGrad(pose: RobotPose, isSource: Boolean, isMover: Boolean, arrivalRadius: Double): Vector {
     val poses = neighboring(pose)
-
     val metric = poses.mapValues { other -> (other.position - pose.position).length }
     val toSource = distanceFrom(isSource, metric)
-
     val shared = if (isMover) Double.POSITIVE_INFINITY else toSource
-
     val steps: List<Step> = poses
         .alignedMapValues(metric.alignedMapValues(neighboring(shared)) { d, v -> d + v }) { p, v -> Step(p, v) }
         .neighbors.values.list
     val next = steps.filter { it.distanceThrough.isFinite() }.minByOrNull { it.distanceThrough }
     val myValue = if (isMover) next?.distanceThrough ?: Double.POSITIVE_INFINITY else shared
-
     if (!isMover || myValue < arrivalRadius) return ZERO
-
     // Not the average of the slopes towards every neighbour: with many neighbours far away they can
     // cancel out, and the robot spins on the spot following the noise (seen in the simulator, 2026-12-04).
     val nav = next?.let { (it.pose.position - pose.position).normalized() } ?: ZERO

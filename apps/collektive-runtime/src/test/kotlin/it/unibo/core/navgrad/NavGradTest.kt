@@ -6,8 +6,8 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import it.unibo.core.aggregate.AggregateOrchestrator
-import it.unibo.core.flock.Vector
-import it.unibo.core.flock.Vector.Companion.ZERO
+import it.unibo.core.geometry.Vector
+import it.unibo.core.geometry.Vector.Companion.ZERO
 import it.unibo.core.world.RobotPose
 import kotlin.math.abs
 

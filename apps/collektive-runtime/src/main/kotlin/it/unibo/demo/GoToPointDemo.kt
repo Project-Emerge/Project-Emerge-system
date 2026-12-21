@@ -1,7 +1,7 @@
 package it.unibo.demo
 
 import it.nicolasfarabegoli.mktt.MkttClient
-import it.unibo.core.robot.Point
+import it.unibo.core.geometry.Vector
 import it.unibo.core.robot.Stop
 import it.unibo.core.robot.goTo
 import it.unibo.core.world.PerceivedWorld
@@ -33,7 +33,7 @@ fun main() = runBlocking {
         while (true) {
             val active = world.activeRobots()
             val pose = world.poseOf(ROBOT).takeIf { ROBOT in active }
-            val target = world.poseOf(TARGET_ROBOT)?.let { Point(it.x, it.y) }
+            val target = world.poseOf(TARGET_ROBOT)?.let { Vector(it.x, it.y) }
             val command = if (pose != null && target != null) goTo(pose, target, ARRIVED_DISTANCE) else Stop
             client.publish(topic, command.toPayload().encodeToByteArray())
             if (command == Stop && pose != null && target != null) break

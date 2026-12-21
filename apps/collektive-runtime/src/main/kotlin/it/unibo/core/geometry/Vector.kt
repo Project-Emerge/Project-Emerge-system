@@ -1,7 +1,7 @@
-package it.unibo.core.flock
+package it.unibo.core.geometry
 
+import it.unibo.core.geometry.Vector.Companion.ZERO
 import kotlin.math.sqrt
-
 /** A 2D vector, in metres (positions) or metres per second (velocities).
  *
  * @property x the x component.
@@ -34,13 +34,10 @@ data class Vector(val x: Double, val y: Double) {
     fun normalized(): Vector = if (length == 0.0) ZERO else Vector(x / length, y / length)
 
     /** This vector, shortened to [maxLength] if longer, keeping its direction. */
-    fun limitedTo(maxLength: Double): Vector {
-        if (length > maxLength) {
-            return normalized() * maxLength
-        } else {
-            return this
-        }
-    }
+    fun limitedTo(maxLength: Double): Vector = if (length > maxLength) normalized() * maxLength else this
+
+    /** This vector pointing the opposite way. */
+    operator fun unaryMinus(): Vector = Vector(-x, -y)
 
     /** This vector as "(x, y)", for logs. */
     override fun toString(): String = "($x, $y)"
@@ -51,3 +48,6 @@ data class Vector(val x: Double, val y: Double) {
         val ZERO = Vector(0.0, 0.0)
     }
 }
+
+/** The average of these vectors, or [ZERO] if there are none. */
+fun List<Vector>.mean(): Vector = if (isEmpty()) ZERO else fold(ZERO, Vector::plus) / size.toDouble()
