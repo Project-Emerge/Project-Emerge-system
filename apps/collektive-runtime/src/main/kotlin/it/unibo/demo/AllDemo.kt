@@ -20,7 +20,7 @@ private const val BROKER_PORT = 1883
 private const val FORMATION_TOPIC = "/config/formation"
 private const val DEFAULT_X = 5.0
 private const val DEFAULT_Y = 3.0
-private const val DEFAULT_MOVERS = 3.0
+private const val DEFAULT_MOVERS = 3
 private const val DEFAULT_ARRIVAL = 1.0
 
 /** How often every program runs a round. */
@@ -47,29 +47,30 @@ fun main(): Unit = runBlocking {
             val command = formationCommandOf(message.payloadAsString())
             programJob?.cancelAndJoin()
             motors.stopAll()
-            if (command?.program == "counter") {
-                println("Counter started")
-                programJob = this@runBlocking.launch { runCounter(provider, client) }
-            } else if (command?.program == "flock") {
-                val waypoint =
-                    Vector(command.params["waypointX"] ?: DEFAULT_X, command.params["waypointY"] ?: DEFAULT_Y)
-                println("Flock towards $waypoint")
-                val actuator = both(motors, MqttAggregateActuator<String>(client, program = "flock"))
-                programJob = this@runBlocking.launch { runFlock(provider, actuator, waypoint) }
-            } else if (command?.program == "navGrad") {
-                val source = command.leaderId
-                if (source == null) {
-                    println("navGrad without a source: pick a leader in the dashboard")
-                } else {
-                    val movers = command.params["movers"]?.toInt() ?: DEFAULT_MOVERS.toInt()
+            programJob = when (command?.program) {
+                "counter" -> launch { runCounter(provider, client) }
+
+                "flock" -> {
+                    val waypoint = Vector(
+                        x = command.params["waypointX"] ?: DEFAULT_X,
+                        y = command.params["waypointY"] ?: DEFAULT_Y,
+                    )
+                    println("Flock towards $waypoint")
+                    val actuator = both(motors, MqttAggregateActuator<String>(client, program = "flock"))
+                    launch { runFlock(provider, actuator, waypoint) }
+                }
+
+                "navGrad" -> command.leaderId?.let { source ->
+                    val movers = command.params["movers"]?.toInt() ?: DEFAULT_MOVERS
                     val arrival = command.params["arrivalRadius"] ?: DEFAULT_ARRIVAL
                     println("navGrad towards $source with $movers movers")
                     val actuator = both(motors, MqttAggregateActuator<String>(client, program = "navGrad"))
-                    programJob = this@runBlocking.launch { runNavGrad(provider, actuator, source, movers, arrival) }
+                    launch { runNavGrad(provider, actuator, source, movers, arrival) }
                 }
-            } else {
-                println("Not a Collektive program, the robots stay still: ${command?.program}")
+
+                else -> null
             }
+            if (programJob == null) println("Nothing to run, the robots stay still: $command")
         }
     } finally {
         withContext(NonCancellable) {
