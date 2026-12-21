@@ -49,12 +49,12 @@ fun Aggregate<String>.navGrad(pose: RobotPose, isSource: Boolean, isMover: Boole
     val metric = poses.mapValues { other -> (other.position - pose.position).length }
     val toSource = distanceFrom(isSource, metric)
     val shared = if (isMover) Double.POSITIVE_INFINITY else toSource
+    val throughNeighbor = metric.alignedMapValues(neighboring(shared)) { step, rest -> step + rest }
     val steps: List<Step> = poses
-        .alignedMapValues(metric.alignedMapValues(neighboring(shared)) { d, v -> d + v }) { p, v -> Step(p, v) }
+        .alignedMapValues(throughNeighbor) { other, distance -> Step(other, distance) }
         .neighbors.values.list
     val next = steps.filter { it.distanceThrough.isFinite() }.minByOrNull { it.distanceThrough }
-    val myValue = if (isMover) next?.distanceThrough ?: Double.POSITIVE_INFINITY else shared
-    if (!isMover || myValue < arrivalRadius) return ZERO
+    if (!isMover || (next != null && next.distanceThrough < arrivalRadius)) return ZERO
     // Not the average of the slopes towards every neighbour: with many neighbours far away they can
     // cancel out, and the robot spins on the spot following the noise (seen in the simulator, 2026-12-04).
     val nav = next?.let { (it.pose.position - pose.position).normalized() } ?: ZERO
