@@ -18,7 +18,7 @@ internal suspend fun runCounter(provider: EnvironmentProvider, client: MkttClien
     var current = WorldSnapshot(emptyMap(), emptyMap())
     val orchestrator = AggregateOrchestrator(
         neighborsOf = { id -> current.neighborsOf(id) },
-        program = { countRobotsPerIsland() },
+        program = { countRobotsPerIsland(electionBound = current.robots.size) },
     )
     var round = 0
     updateLoop(

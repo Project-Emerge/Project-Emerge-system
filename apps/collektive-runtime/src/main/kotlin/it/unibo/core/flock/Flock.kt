@@ -45,7 +45,7 @@ fun flockVelocity(me: RobotPose, neighbors: List<RobotPose>, waypoint: Vector): 
 }
 
 /** Runs the flock for this robot: it shares its [pose] with the neighbours and returns its velocity. */
-fun Aggregate<String>.flock(pose: RobotPose, waypoint: Vector): Vector {
+fun <ID : Any> Aggregate<ID>.flock(pose: RobotPose, waypoint: Vector): Vector {
     val neighbors = neighboring(pose).neighbors.values.list
     return flockVelocity(pose, neighbors, waypoint)
 }

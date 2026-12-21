@@ -14,7 +14,8 @@ import it.unibo.core.robot.position
 import it.unibo.core.robot.separation
 import it.unibo.core.world.RobotPose
 
-private const val NAV_WEIGHT = 1.0
+@PublishedApi
+internal const val NAV_WEIGHT = 1.0
 
 /**
  * A neighbour as a possible next step towards the source.
@@ -22,7 +23,8 @@ private const val NAV_WEIGHT = 1.0
  * @property pose where the neighbour is.
  * @property distanceThrough how far the source is from this robot, going through the neighbour.
  */
-private data class Step(val pose: RobotPose, val distanceThrough: Double)
+@PublishedApi
+internal data class Step(val pose: RobotPose, val distanceThrough: Double)
 
 /**
  * Adds to the direction [nav] the [push] of the robots that are too close.
@@ -44,7 +46,12 @@ fun avoid(nav: Vector, push: Vector): Vector {
  * each mover heads for the neighbour its distance goes through (the next step down the gradient),
  * goes around the robots in its way, and stops within [arrivalRadius] of the source.
  */
-fun Aggregate<String>.navGrad(pose: RobotPose, isSource: Boolean, isMover: Boolean, arrivalRadius: Double): Vector {
+inline fun <reified ID : Any> Aggregate<ID>.navGrad(
+    pose: RobotPose,
+    isSource: Boolean,
+    isMover: Boolean,
+    arrivalRadius: Double,
+): Vector {
     val poses = neighboring(pose)
     val metric = poses.mapValues { other -> (other.position - pose.position).length }
     val toSource = distanceFrom(isSource, metric)
