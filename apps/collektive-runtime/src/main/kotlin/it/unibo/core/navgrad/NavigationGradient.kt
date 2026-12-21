@@ -1,9 +1,11 @@
 package it.unibo.core.navgrad
 
 import it.unibo.collektive.aggregate.api.Aggregate
+import it.unibo.collektive.aggregate.api.field.alignedMapValues
+import it.unibo.collektive.aggregate.api.field.mapValues
 import it.unibo.collektive.aggregate.api.neighboring
 import it.unibo.collektive.aggregate.values
-import it.unibo.collektive.stdlib.spreading.distanceTo
+import it.unibo.core.aggregate.distanceFrom
 import it.unibo.core.flock.Vector
 import it.unibo.core.flock.Vector.Companion.ZERO
 import it.unibo.core.robot.MAX_SPEED
@@ -46,7 +48,7 @@ fun Aggregate<String>.navGrad(pose: RobotPose, isSource: Boolean, isMover: Boole
     val poses = neighboring(pose)
 
     val metric = poses.mapValues { other -> (other.position - pose.position).length }
-    val toSource = distanceTo(isSource, metric)
+    val toSource = distanceFrom(isSource, metric)
 
     val shared = if (isMover) Double.POSITIVE_INFINITY else toSource
 

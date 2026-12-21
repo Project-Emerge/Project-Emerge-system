@@ -1,7 +1,7 @@
 [versions]
-collektive = "29.0.0"
+collektive = "31.0.0"
 kotest = "6.2.7"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
 mktt = "1.2.3"

@@ -1,13 +1,14 @@
 package it.unibo.core.aggregate
 
 import it.unibo.collektive.Collektive
+import it.unibo.collektive.aggregate.alignment.Path
+import it.unibo.collektive.aggregate.alignment.PerformanceProfile
 import it.unibo.collektive.aggregate.api.Aggregate
 import it.unibo.collektive.aggregate.api.DataSharingMethod
 import it.unibo.collektive.networking.Mailbox
 import it.unibo.collektive.networking.Message
 import it.unibo.collektive.networking.NeighborsData
 import it.unibo.collektive.networking.OutboundEnvelope
-import it.unibo.collektive.path.Path
 
 /**
  * Runs an aggregate [program] for many robots inside one process.
@@ -21,13 +22,13 @@ class AggregateOrchestrator<R>(
     /** Runs one round for every robot in [ids], and returns the result of each robot. */
     fun tick(ids: Set<String>): Map<String, R> {
         robots.keys.retainAll(ids)
-        ids.forEach { id -> robots.getOrPut(id) { Robot(id) } }
+        ids.filter { it !in robots }.forEach { id -> robots[id] = Robot(id) }
         return robots.mapValues { (_, robot) -> robot.collektive.cycle() }
     }
 
     private inner class Robot(val id: String) {
         val inbox = mutableMapOf<String, Message<String, *>>()
-        val collektive = Collektive(id, InMemoryMailbox(this)) { program() }
+        val collektive = Collektive(id, InMemoryMailbox(this), PerformanceProfile.ForSimulation) { program() }
     }
 
     private inner class InMemoryMailbox(private val me: Robot) : Mailbox<String> {
