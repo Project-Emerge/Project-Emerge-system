@@ -20,15 +20,16 @@ compose-config:
 	docker compose config --quiet
 
 up:
+	docker compose stop collektive-runtime
 	docker compose up --build -d
 
 # Everything except vision: pairs with the distributed vision-server/vision-client.
 up-core:
-	docker compose stop vision
+	docker compose stop vision collektive-runtime
 	docker compose up --build -d $(CORE_SERVICES)
 
 up-simulator:
-	docker compose stop vision
+	docker compose stop vision collektive-runtime
 	docker compose --profile simulator up --build -d $(SIMULATOR_SERVICES)
 
 # Real robots with the Collektive runtime in place of aggregate-runtime: the two
