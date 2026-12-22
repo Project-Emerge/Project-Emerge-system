@@ -105,6 +105,7 @@ it("mostra l'output del programma con il suo nome", () => {
       A1B2C3: { id: "A1B2C3", lastSeenAt: Date.now(), aggregate: { program: "flock", value: "(0.31, -0.12)" } },
     },
     robotIds: ["A1B2C3"],
+    formation: { program: "flock", leaderId: null, anchor: "leader", params: {} },
   });
   render(<RobotDetailsSidebar />);
 
