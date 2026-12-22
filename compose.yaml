@@ -57,6 +57,8 @@ services:
         restart: true
     environment:
       MQTT_BROKER: mosquitto
+      DRIVE_MARKER_YAW_OFFSET_DEG: ${DRIVE_MARKER_YAW_OFFSET_DEG:-90}
+      DRIVE_INVERT_WHEELS: ${DRIVE_INVERT_WHEELS:-false}
     restart: unless-stopped
     networks:
       - emerge-backplane

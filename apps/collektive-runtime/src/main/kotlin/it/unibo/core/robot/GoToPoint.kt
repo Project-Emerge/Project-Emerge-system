@@ -21,9 +21,19 @@ fun normalizeAngle(angle: Double): Double = angle.IEEErem(2 * PI)
 
 /**
  * The direction the body of the robot faces, in radians, with 0 along the x axis.
- * The simulator publishes 0 when the robot faces the y axis, so a quarter turn is added.
+ * The camera measures the ArUco marker, not the robot: [DriveConfig] says how far apart the two are.
  */
-val RobotPose.bodyHeading: Double get() = normalizeAngle(heading + PI / 2)
+val RobotPose.bodyHeading: Double get() = normalizeAngle(heading + DriveConfig.current.markerYawOffset)
+
+/**
+ * The wheel powers that drive [forward] while turning left by [turn].
+ * On a robot whose motors are wired the other way round ([inverted]) the two wheels are swapped.
+ */
+fun wheels(forward: Double, turn: Double, inverted: Boolean = DriveConfig.current.invertWheels): Move {
+    val left = forward - turn
+    val right = forward + turn
+    return if (inverted) Move(left = right, right = left) else Move(left = left, right = right)
+}
 
 /**
  * The command that brings a robot closer to a target: [Stop] once arrived,
@@ -42,13 +52,13 @@ fun goTo(pose: RobotPose, target: Vector, arrivedDistance: Double = 0.1): MotorC
 
         abs(error) > SPIN_THRESHOLD -> {
             val turn = (SPIN_GAIN * error).coerceIn(-MAX_SPIN, MAX_SPIN)
-            Move(-turn, turn)
+            wheels(0.0, turn)
         }
 
         else -> {
             val forward = DRIVE_POWER * minOf(1.0, distance / SLOWDOWN_DISTANCE)
             val turn = (STEER_GAIN * error).coerceIn(-MAX_STEER, MAX_STEER)
-            Move(forward - turn, forward + turn)
+            wheels(forward, turn)
         }
     }
 }
