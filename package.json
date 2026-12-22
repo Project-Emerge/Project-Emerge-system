@@ -5,6 +5,9 @@
   "workspaces": [
     "apps/dashboard"
   ],
+  "engines": {
+    "node": "26.15"
+  },
   "scripts": {
     "dev": "npm run dev --workspace @project-emerge/dashboard",
     "dev:gateway": "npm run dev:gateway --workspace @project-emerge/dashboard",
