@@ -10,12 +10,16 @@ class MqttMotorsActuator(private val client: MkttClient) : Actuator<MotorCommand
     private val moved = mutableSetOf<String>()
 
     override suspend fun act(id: String, actuation: MotorCommand) {
-        client.publish("/motors/$id", actuation.toPayload().encodeToByteArray())
+        publish(id, actuation)
         moved += id
     }
 
     /** Sends [Stop] to every robot that got a command, so no robot keeps moving. */
     suspend fun stopAll() {
-        moved.forEach { id -> act(id, Stop) }
+        moved.forEach { id -> publish(id, Stop) }
+    }
+
+    private suspend fun publish(id: String, command: MotorCommand) {
+        client.publish(Topics.motors(id), command.toPayload().encodeToByteArray())
     }
 }

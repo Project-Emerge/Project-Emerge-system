@@ -1,12 +1,13 @@
 package it.unibo.demo
 
-import it.nicolasfarabegoli.mktt.MkttClient
 import it.unibo.core.geometry.Vector
 import it.unibo.core.loop.both
 import it.unibo.core.program.formationCommandOf
 import it.unibo.mqtt.MqttAggregateActuator
 import it.unibo.mqtt.MqttEnvironmentProvider
 import it.unibo.mqtt.MqttMotorsActuator
+import it.unibo.mqtt.Topics
+import it.unibo.mqtt.connectMqtt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -15,9 +16,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
-private const val DEFAULT_BROKER = "localhost"
-private const val BROKER_PORT = 1883
-private const val FORMATION_TOPIC = "/config/formation"
 private const val DEFAULT_X = 5.0
 private const val DEFAULT_Y = 3.0
 private const val DEFAULT_MOVERS = 3
@@ -33,17 +31,13 @@ internal val ROUND_TIME = 100.milliseconds
  * "counter" shows in the dashboard how many robots are in each island.
  */
 fun main(): Unit = runBlocking {
-    val client = MkttClient {
-        brokerUrl = System.getenv("MQTT_BROKER") ?: DEFAULT_BROKER
-        port = BROKER_PORT
-    }
-    client.connect()
+    val client = connectMqtt()
     val provider = MqttEnvironmentProvider(client)
-    val subscriptions = provider.start(this)
+    provider.start(this)
     val motors = MqttMotorsActuator(client)
     var programJob: Job? = null
     try {
-        client.subscribe(FORMATION_TOPIC).collect { message ->
+        client.subscribe(Topics.FORMATION).collect { message ->
             val command = formationCommandOf(message.payloadAsString())
             programJob?.cancelAndJoin()
             motors.stopAll()
@@ -76,10 +70,8 @@ fun main(): Unit = runBlocking {
         withContext(NonCancellable) {
             programJob?.cancelAndJoin()
             motors.stopAll()
-            client.unsubscribe(FORMATION_TOPIC)
-            client.unsubscribe("/neighbors/+")
-            client.unsubscribe("/pose/+")
-            subscriptions.forEach { it.cancelAndJoin() }
+            client.unsubscribe(Topics.FORMATION)
+            provider.stop()
             client.disconnect()
         }
     }

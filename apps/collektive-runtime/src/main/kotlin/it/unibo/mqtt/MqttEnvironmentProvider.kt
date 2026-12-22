@@ -8,6 +8,7 @@ import it.unibo.core.world.followNeighbors
 import it.unibo.core.world.followPoses
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 
 /**
  * Builds the world from what the robots publish on MQTT (/pose/+ and /neighbors/+).
@@ -15,11 +16,19 @@ import kotlinx.coroutines.Job
  */
 class MqttEnvironmentProvider(private val client: MkttClient, private val world: PerceivedWorld = PerceivedWorld()) :
     EnvironmentProvider {
-    /** Starts following poses and neighbours in [scope]. Returns the jobs, so they can be cancelled. */
-    fun start(scope: CoroutineScope): List<Job> = listOf(
-        scope.followPoses(client, world),
-        scope.followNeighbors(client, world),
-    )
+    private var subscriptions = emptyList<Job>()
+
+    /** Starts following poses and neighbours in [scope]. */
+    fun start(scope: CoroutineScope) {
+        subscriptions = listOf(scope.followPoses(client, world), scope.followNeighbors(client, world))
+    }
 
     override suspend fun provide(): WorldSnapshot = world.snapshot()
+
+    /** Stops following poses and neighbours. */
+    suspend fun stop() {
+        client.unsubscribe(Topics.NEIGHBORS)
+        client.unsubscribe(Topics.POSE)
+        subscriptions.forEach { it.cancelAndJoin() }
+    }
 }
