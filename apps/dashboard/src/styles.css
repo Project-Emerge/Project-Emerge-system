@@ -583,3 +583,41 @@ code { color: var(--accent); }
     max-height: 60vh;
   }
 }
+
+.neighborhood-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.remove-robot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.remove-robot .drive-stop {
+  font-size: 11px;
+}
+
+.remove-robot .drive-stop:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.neighborhood-radius {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.neighborhood-radius input {
+  width: 110px;
+}
+
+.neighborhood-error {
+  color: var(--warning);
+}

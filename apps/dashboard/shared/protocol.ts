@@ -61,6 +61,10 @@ export const FORMATION_PROGRAMS = [
   "breathingCircle",
   "ringWave",
   "sineLine",
+  // Run by the Collektive runtime (apps/collektive-runtime), not by the Scala one.
+  "flock",
+  "navGrad",
+  "counter",
   // Geometry supplied as data on this same message rather than compiled into the runtime.
   "custom",
   "stop",
@@ -149,6 +153,21 @@ export const FormationCommandSchema = z.object({
   }
 });
 
+/** The most robots the simulator accepts on /config/robots (robot-emulator checks the same limit). */
+export const MAX_SIMULATED_ROBOTS = 20;
+
+/**
+ * The robots the simulator must run, by id, published retained on /config/robots.
+ * It carries the wanted state, not an action: applying it twice changes nothing.
+ */
+export const RobotRosterSchema = z.object({
+  ids: z.array(z.string().regex(DEVICE_ID_PATTERN, "Invalid robot ID"))
+    .min(1, "At least one robot must remain")
+    .max(MAX_SIMULATED_ROBOTS, `At most ${MAX_SIMULATED_ROBOTS} robots`)
+    .refine((ids) => new Set(ids).size === ids.length, "Robot ids must be unique"),
+});
+
+export type RobotRoster = z.infer<typeof RobotRosterSchema>;
 export type MotorConfiguration = z.infer<typeof MotorConfigurationSchema>;
 export type OtaConfiguration = z.infer<typeof OtaConfigurationSchema>;
 export type MotorCommand = z.infer<typeof MotorCommandSchema>;
@@ -185,10 +204,12 @@ export const MQTT_SUBSCRIPTIONS = [
   "/telemetry/+",
   "/imu/+",
   "/neighbors/+",
+  "/aggregate/+",
   "/config/ota",
   "/config/motors",
   "/config/aruco-map",
   "/config/formation",
+  "/config/robots",
 ] as const;
 
 export function isDeviceId(value: string): boolean {
@@ -232,6 +253,10 @@ export function formationTopic(): "/config/formation" {
   return "/config/formation";
 }
 
+export function robotRosterTopic(): "/config/robots" {
+  return "/config/robots";
+}
+
 export function isOtaCheckTopic(topic: string): boolean {
   return /^\/ota\/check\/[A-F0-9]{6}$/.test(topic);
 }
@@ -248,7 +273,8 @@ export function isAllowedConfigurationTopic(topic: string): boolean {
   return topic === "/config/ota"
     || topic === "/config/motors"
     || topic === "/config/aruco-map"
-    || topic === "/config/formation";
+    || topic === "/config/formation"
+    || topic === "/config/robots";
 }
 
 export function validateConfigurationPublication(topic: string, payload: unknown): string | null {
@@ -265,6 +291,11 @@ export function validateConfigurationPublication(topic: string, payload: unknown
   if (topic === "/config/formation") {
     const result = FormationCommandSchema.safeParse(payload);
     return result.success ? null : result.error.issues[0]?.message ?? "Invalid formation command";
+  }
+
+  if (topic === "/config/robots") {
+    const result = RobotRosterSchema.safeParse(payload);
+    return result.success ? null : result.error.issues[0]?.message ?? "Invalid robot roster";
   }
 
   if (topic === "/config/motors") {

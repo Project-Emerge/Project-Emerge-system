@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { bodyHeadingRad, type ImuTelemetry } from "../domain/telemetry";
 import { ManualDriveControl } from "./ManualDriveControl";
+import { RemoveRobotButton } from "./RemoveRobotButton";
 import { useLocale } from "../services/locale-context";
 import {
   getRobotImu,
@@ -8,6 +9,8 @@ import {
   type RobotLiveState,
   useDashboardStore,
 } from "../store/dashboard-store";
+import {isSimulated} from "../domain/robot-roster";
+
 
 function format(value: number | null | undefined, digits = 2): string {
   return value === null || value === undefined ? "—" : Number(value).toFixed(digits);
@@ -85,6 +88,8 @@ function lastUpdateLabel(lastSeenAt: number, now: number, t: ReturnType<typeof u
 function RobotTelemetry({ robot, now }: { robot: RobotLiveState; now: number }): React.JSX.Element {
   const { t } = useLocale();
   const imu = getRobotImu(robot);
+  const runningProgram = useDashboardStore((state) => state.formation?.program);
+  const output = robot.aggregate?.program === runningProgram ? robot.aggregate : undefined;
   const motors = robot.telemetry?.motor_telemetry;
   const motorStatus = motors === "Stopped"
     ? t.sidebar.stopped
@@ -97,6 +102,8 @@ function RobotTelemetry({ robot, now }: { robot: RobotLiveState; now: number }):
         <InfoRow label={t.sidebar.lastUpdate} value={lastUpdateLabel(robot.lastSeenAt, now, t)} yesLabel={t.sidebar.yes} noLabel={t.sidebar.no} />
         <InfoRow label={t.sidebar.motors} value={motorStatus} yesLabel={t.sidebar.yes} noLabel={t.sidebar.no} />
         <InfoRow label={t.sidebar.battery} value={robot.telemetry?.battery_telemetry.state_of_charge} unit="%" yesLabel={t.sidebar.yes} noLabel={t.sidebar.no} />
+        {/* String, not number: InfoRow formats numbers with 2 decimals and a count must read "12". */}
+        <InfoRow label={t.sidebar.output} value={output ? `${output.program}: ${output.value}` : undefined} yesLabel={t.sidebar.yes} noLabel={t.sidebar.no} />
         <InfoRow label={t.sidebar.packVoltage} value={robot.telemetry?.battery_telemetry.voltage} unit="V" yesLabel={t.sidebar.yes} noLabel={t.sidebar.no} />
         <InfoRow label={t.sidebar.current} value={robot.telemetry?.battery_telemetry.current} unit="A" yesLabel={t.sidebar.yes} noLabel={t.sidebar.no} />
         <InfoRow label={t.sidebar.chargerTemp} value={robot.telemetry?.battery_telemetry.temperature} unit="°C" yesLabel={t.sidebar.yes} noLabel={t.sidebar.no} />
@@ -150,7 +157,7 @@ function RobotCard({ robot, expanded, now }: { robot: RobotLiveState; expanded: 
         {battery !== undefined && <span className="robot-battery">{battery}%</span>}
         <span className="robot-chevron" aria-hidden="true">⌄</span>
       </button>
-      {expanded && <div id={detailsId} className="robot-card-dropdown"><RobotTelemetry robot={robot} now={now} /></div>}
+      {expanded && <div id={detailsId} className="robot-card-dropdown">{isSimulated(robot.id) && <RemoveRobotButton robotId={robot.id} />}<RobotTelemetry robot={robot} now={now} /></div>}
     </article>
   );
 }

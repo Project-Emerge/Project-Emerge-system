@@ -4,6 +4,7 @@ import {
   FormationCommandSchema,
   NeighborsSchema,
   MotorConfigurationSchema,
+  RobotRosterSchema,
   isDeviceId,
   type ArucoMap,
   type FormationCommand,
@@ -98,7 +99,13 @@ export const TelemetrySchema = z.object({
   }),
 });
 
+export const AggregateSchema = z.object({
+  program: z.string(),
+  value: z.union([finiteNumber, z.string()]),
+});
+
 export type Pose = z.infer<typeof PoseSchema>;
+export type Aggregate = z.infer<typeof AggregateSchema>;
 
 // heading_rad is the ArUco marker's yaw, not the robot's forward axis. Keep in sync with the
 // aggregate runtime's DRIVE_MARKER_YAW_OFFSET_DEG, which depends on how the sticker was glued.
@@ -119,9 +126,11 @@ export type InboundMessage =
   | { kind: "neighbors"; deviceId: string; payload: Neighbors }
   | { kind: "motor-config"; payload: MotorConfiguration }
   | { kind: "aruco-map"; payload: ArucoMap }
-  | { kind: "formation"; payload: FormationCommand };
+  | { kind: "aggregate"; deviceId: string; payload: Aggregate }
+  | { kind: "formation"; payload: FormationCommand }
+  | { kind: "robot-roster"; payload: string[] };
 
-function parseDeviceTopic(topic: string, prefix: "/pose/" | "/telemetry/" | "/imu/" | "/neighbors/"): string | null {
+function parseDeviceTopic(topic: string, prefix: "/pose/" | "/telemetry/" | "/imu/" | "/neighbors/" | "/aggregate/",): string | null {
   if (!topic.startsWith(prefix)) {
     return null;
   }
@@ -157,6 +166,12 @@ export function parseInboundMqttMessage(topic: string, payload: unknown): Inboun
       : null;
   }
 
+  const aggregateId = parseDeviceTopic(topic, "/aggregate/");
+  if (aggregateId) {
+    const parsed = AggregateSchema.safeParse(payload);
+    return parsed.success ? { kind: "aggregate", deviceId: aggregateId, payload: parsed.data } : null;
+  }
+
   if (topic === "/config/motors") {
     const parsed = MotorConfigurationSchema.safeParse(payload);
     return parsed.success ? { kind: "motor-config", payload: parsed.data } : null;
@@ -170,6 +185,11 @@ export function parseInboundMqttMessage(topic: string, payload: unknown): Inboun
   if (topic === "/config/formation") {
     const parsed = FormationCommandSchema.safeParse(payload);
     return parsed.success ? { kind: "formation", payload: parsed.data } : null;
+  }
+
+  if (topic === "/config/robots") {
+    const parsed = RobotRosterSchema.safeParse(payload);
+    return parsed.success ? { kind: "robot-roster", payload: parsed.data.ids } : null;
   }
 
   return null;

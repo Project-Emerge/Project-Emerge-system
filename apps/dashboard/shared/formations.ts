@@ -3,6 +3,7 @@ import {
   type FormationAnchor,
   type FormationCommand,
   type FormationProgram,
+  MAX_SIMULATED_ROBOTS,
 } from "./protocol.js";
 
 export type FormationParamDefinition = {
@@ -262,6 +263,38 @@ export const FORMATION_DEFINITIONS: FormationDefinition[] = [
       COLLISION_AREA,
       STABILITY_THRESHOLD,
       ELECTION_GRAIN,
+    ],
+  },
+  {
+    value: "counter",
+    label: "Counter",
+    description: "Collektive: count the robot per island.",
+    group: "local",
+    anchors: [],
+    params: []
+  },
+  {
+    value: "flock",
+    label: "Flock",
+    description: "Collektive: the robots move together towards a waypoint, without a leader.",
+    group: "dynamic",
+    anchors: [],
+    // The simulated arena is 10 x 10 m, so the waypoint cannot be put outside it.
+    params: [
+      { key: "waypointX", label: "Waypoint x", unit: "m", min: 0, max: 10, step: 0.5, defaultValue: 0.5 },
+      { key: "waypointY", label: "Waypoint y", unit: "m", min: 0, max: 10, step: 0.5, defaultValue: 0.5 },
+    ],
+  },
+  {
+    value: "navGrad",
+    label: "Navigation gradient",
+    description: "Collektive: some robots go towards the chosen one following the distance gradient, the others stay still as relays.",
+    group: "dynamic",
+    anchors: ["leader"],
+    // Every robot but the source can be a mover.
+    params: [
+      { key: "movers", label: "Movers", min: 1, max: MAX_SIMULATED_ROBOTS - 1, step: 1, defaultValue: 3 },
+      { key: "arrivalRadius", label: "Arrival radius", unit: "m", min: 0.5, max: 3, step: 0.25, defaultValue: 0.5 },
     ],
   },
   {

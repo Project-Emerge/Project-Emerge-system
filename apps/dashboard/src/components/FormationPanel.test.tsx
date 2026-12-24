@@ -49,6 +49,22 @@ describe("pannello di formazione dello sciame", () => {
     expect(gateway.publish).not.toHaveBeenCalled();
   });
 
+  it("pubblica il flock con il waypoint di default e senza leader", () => {
+    useDashboardStore.setState({ connectionStatus: "connected", robotIds: [] });
+    render(<FormationPanel onClose={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Flock" }));
+    fireEvent.click(screen.getByRole("button", { name: "Applica formazione" }));
+
+    expect(gateway.publish).toHaveBeenCalledWith("/config/formation", {
+      program: "flock",
+      leaderId: null,
+      anchor: "leader",
+      params: { waypointX: 0.5, waypointY: 0.5 },
+      custom: null,
+    });
+  });
+
   it("non richiede un leader per la formazione stop", () => {
     useDashboardStore.setState({ connectionStatus: "connected", robotIds: [] });
     render(<FormationPanel onClose={vi.fn()} />);

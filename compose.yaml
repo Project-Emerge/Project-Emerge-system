@@ -44,6 +44,25 @@ services:
     networks:
       - emerge-backplane
 
+  # Alternative to `aggregate-runtime`: both follow /config/formation and drive the
+  # same /motors topics, so stop the other one before starting this.
+  collektive-runtime:
+    profiles:
+      - collektive
+    build:
+      context: apps/collektive-runtime
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+        restart: true
+    environment:
+      MQTT_BROKER: mosquitto
+      DRIVE_MARKER_YAW_OFFSET_DEG: ${DRIVE_MARKER_YAW_OFFSET_DEG:-90}
+      DRIVE_INVERT_WHEELS: ${DRIVE_INVERT_WHEELS:-false}
+    restart: unless-stopped
+    networks:
+      - emerge-backplane
+
   vision:
     build:
       context: apps/vision
