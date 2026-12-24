@@ -5,6 +5,9 @@
   "workspaces": [
     "apps/dashboard"
   ],
+  "engines": {
+    "node": "26.15"
+  },
   "scripts": {
     "dev": "npm run dev --workspace @project-emerge/dashboard",
     "dev:gateway": "npm run dev:gateway --workspace @project-emerge/dashboard",
@@ -13,5 +16,8 @@
     "start": "npm run start --workspace @project-emerge/dashboard",
     "test": "npm run test --workspace @project-emerge/dashboard",
     "test:watch": "npm run test:watch --workspace @project-emerge/dashboard"
+  },
+  "devDependencies": {
+    "semantic-release-preconfigured-conventional-commits": "1.1.167"
   }
 }
